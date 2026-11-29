@@ -5,8 +5,9 @@
 //   node scripts/lighthouse.mjs --url=URL       audit a running site (the live app, a preview) instead; no build
 //   node scripts/lighthouse.mjs --tab=daily     audit ?open=<tab> (board, daily, progress, program, settings)
 // Scores wobble by about 3 points on a busy machine: repeat (--runs=3 takes the median) before calling a change a regression or a fix.
-// Load gate: the 1-minute load average is read before the build and after every audit. A reading above half the cores (LOAD_LIMIT=n sets another
-// limit) marks the run INVALID: neither a pass nor a regression, and --check exits 2. Exit 2 also means nothing was audited.
+// Load gate: the 1-minute load average is read before the build and after every audit. A start above half the cores (LOAD_LIMIT=n sets another
+// limit), or a later reading above twice that (the build and Chrome add load of their own), marks the performance and layout-shift numbers INVALID, neither a pass nor a regression, and --check exits 2. An accessibility, best
+// practices or SEO floor that fails still exits 1, because load does not cause it. Exit 2 also means nothing was audited.
 // Needs Playwright's Chromium (npx playwright install chromium; found through Playwright itself, so it works on Linux, macOS and Windows, or set CHROME_PATH).
 // Lighthouse runs from npx at the pinned version below: its scoring changes between majors, so raise LIGHTHOUSE together with the floors, on purpose.
 import { spawn, spawnSync } from 'node:child_process';
@@ -22,6 +23,7 @@ const runs = Number(opt('runs', '1'));
 if (!Number.isInteger(runs) || runs < 1) { console.error('--runs must be a whole number, 1 or more'); process.exit(2); }
 const loadLimit = Number(process.env.LOAD_LIMIT || availableParallelism() / 2);
 if (!Number.isFinite(loadLimit)) { console.error('LOAD_LIMIT must be a number'); process.exit(2); }
+const peakLimit = 2 * loadLimit;
 const loads = [];
 const sampleLoad = () => { if (process.platform !== 'win32') loads.push(loadavg()[0]); }; // Windows has no load average (always 0)
 const LIGHTHOUSE = 'lighthouse@13.5.0';
@@ -60,6 +62,7 @@ const out = mkdtempSync(join(tmpdir(), 'lighthouse-'));
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 let failed = false;
+let failedWhateverTheLoad = false;
 let unaudited = false;
 for (const form of ['mobile', 'desktop']) {
   const results = [];
@@ -80,13 +83,13 @@ for (const form of ['mobile', 'desktop']) {
   console.log(`  FCP ${(metric('first-contentful-paint') / 1000).toFixed(1)} s  LCP ${(metric('largest-contentful-paint') / 1000).toFixed(1)} s  TBT ${Math.round(metric('total-blocking-time'))} ms  CLS ${cls.toFixed(3)}`);
   const failing = new Set(results.flatMap(j => Object.values(j.audits).filter(a => a.score !== null && a.score < 1 && a.scoreDisplayMode === 'binary').map(a => a.id)));
   if (failing.size) console.log(`  failing audits: ${[...failing].join(', ')}`);
-  for (const [k, floor] of Object.entries(FLOORS[form])) if (scores[k] < floor) { console.log(`  UNDER FLOOR: ${k} ${scores[k]} < ${floor}`); failed = true; }
+  for (const [k, floor] of Object.entries(FLOORS[form])) if (scores[k] < floor) { console.log(`  UNDER FLOOR: ${k} ${scores[k]} < ${floor}`); failed = true; if (k !== 'performance') failedWhateverTheLoad = true; }
   if (cls > MAX_CLS) { console.log(`  UNDER FLOOR: CLS ${cls.toFixed(3)} > ${MAX_CLS}`); failed = true; }
 }
 stop();
 const peak = Math.max(...loads);
-const busy = loads.length > 0 && peak > loadLimit;
-console.log(loads.length ? `\nload ${loads[0].toFixed(1)} at the start, peak ${peak.toFixed(1)}, limit ${loadLimit}` : '\nload not checked on this platform: confirm the machine was idle before citing these numbers');
-if (busy) console.log('INVALID: the machine was too busy, so this run is neither a pass nor a regression. Rerun when idle.');
+const busy = loads.length > 0 && (loads[0] > loadLimit || peak > peakLimit);
+console.log(loads.length ? `\nload ${loads[0].toFixed(1)} at the start (limit ${loadLimit}), peak ${peak.toFixed(1)} (limit ${peakLimit})` : '\nload not checked on this platform: confirm the machine was idle before citing these numbers');
+if (busy) console.log('INVALID: the machine was too busy, so the performance and layout-shift numbers are neither a pass nor a regression. Rerun when idle.');
 if (unaudited) process.exit(2);
-process.exit(!args.includes('--check') ? 0 : busy ? 2 : failed ? 1 : 0);
+process.exit(!args.includes('--check') ? 0 : failedWhateverTheLoad ? 1 : busy ? 2 : failed ? 1 : 0);
