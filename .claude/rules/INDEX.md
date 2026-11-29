@@ -14,6 +14,7 @@ One line per rule file: what it decides and what enforces it. Read the file when
 | `commands.md` | git scripts, lint, smoke tests | the scripts |
 | `conventions.md` | branches, commits, staging, docs location, prod deploys | `commit.sh`, permissions |
 | `desktop-layout-width.md` | page container capped at 1920 px, desktop checked at 1920 and 2560 | advisory |
+| `dependent-work-and-pr-review.md` | dependent work starts from the open PR's tip; every PR gets a fork-chat code review | advisory |
 | `definition-of-done.md` | project DoD and per-feature Done when | PR template Done section |
 | `dependency-security.md` | no install without approval; vetting; CI scans; repo prerequisites | `permissions.ask`, `dependency-scan.yml` |
 | `dependency-selection.md` | library or build ladder | advisory (PR package delta) |
