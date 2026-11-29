@@ -32,6 +32,9 @@ Tables, columns, migration (expand/contract), export, delete, backup round-trip.
 ## UI
 Screen, component, copy, phone and desktop, light and dark, accessible names. Hands-off areas respected.
 
+## Browser capabilities
+APIs used (camera, notifications, clipboard, share, install, offline); header, CSP, manifest or service worker changes; the test that pins them; the real-device check. "None" if none.
+
 ## Files touched
 Contract this feature needs first (type, route, table; "none" if none): if two tasks share it, it is its own small PR and the rest wait for it (`parallel-agent-structure.md`).
 

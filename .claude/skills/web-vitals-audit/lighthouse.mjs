@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // Lighthouse on the production build, mobile and desktop, first visit (a fresh profile each run, service worker not involved).
 //   node scripts/lighthouse.mjs                 build, serve, audit, print the scores
-//   node scripts/lighthouse.mjs --check         the same, and exit 1 if a score is under the floors below (a regression)
+//   node scripts/lighthouse.mjs --check         the same, and exit 1 if a score is under the floors below (a regression), 2 if the machine was too busy to say
 //   node scripts/lighthouse.mjs --url=URL       audit a running site (the live app, a preview) instead; no build
 //   node scripts/lighthouse.mjs --tab=daily     audit ?open=<tab> (board, daily, progress, program, settings)
 // Scores wobble by about 3 points on a busy machine: repeat (--runs=3 takes the median) before calling a change a regression or a fix.
+// Load gate: the 1-minute load average is read before the build and after every audit. A reading above half the cores (LOAD_LIMIT=n sets another
+// limit) marks the run INVALID: neither a pass nor a regression, and --check exits 2. Exit 2 also means nothing was audited.
 // Needs Playwright's Chromium (npx playwright install chromium; found through Playwright itself, so it works on Linux, macOS and Windows, or set CHROME_PATH).
 // Lighthouse runs from npx at the pinned version below: its scoring changes between majors, so raise LIGHTHOUSE together with the floors, on purpose.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { availableParallelism, loadavg, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '@playwright/test';
 
@@ -18,6 +20,10 @@ const args = process.argv.slice(2);
 const opt = (name, fallback) => (args.find(a => a.startsWith(`--${name}=`)) || '').slice(name.length + 3) || fallback;
 const runs = Number(opt('runs', '1'));
 if (!Number.isInteger(runs) || runs < 1) { console.error('--runs must be a whole number, 1 or more'); process.exit(2); }
+const loadLimit = Number(process.env.LOAD_LIMIT || availableParallelism() / 2);
+if (!Number.isFinite(loadLimit)) { console.error('LOAD_LIMIT must be a number'); process.exit(2); }
+const loads = [];
+const sampleLoad = () => { if (process.platform !== 'win32') loads.push(loadavg()[0]); }; // Windows has no load average (always 0)
 const LIGHTHOUSE = 'lighthouse@13.5.0';
 const shell = process.platform === 'win32'; // npx and npm are .cmd files there
 const tab = opt('tab', '');
@@ -32,6 +38,7 @@ let server;
 const stop = () => { if (server && server.exitCode === null) server.kill(); };
 process.on('exit', stop);
 let base = opt('url', '');
+sampleLoad();
 if (!base) {
   if (spawnSync('npm', ['run', 'build'], { stdio: 'inherit', shell }).status !== 0) process.exit(2);
   // A port nobody is using, so a server left over from an earlier run can never be audited in place of this build (--strictPort: if it is taken
@@ -53,15 +60,17 @@ const out = mkdtempSync(join(tmpdir(), 'lighthouse-'));
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 let failed = false;
+let unaudited = false;
 for (const form of ['mobile', 'desktop']) {
   const results = [];
   for (let i = 0; i < runs; i++) {
     const file = join(out, `${form}-${i}.json`);
     const r = spawnSync('npx', ['-y', LIGHTHOUSE, url, ...(form === 'desktop' ? ['--preset=desktop'] : ['--form-factor=mobile']), '--output=json', `--output-path=${file}`, '--quiet', '--chrome-flags=--headless=new --no-sandbox'], { env: { ...process.env, CHROME_PATH: chrome }, stdio: 'ignore', shell });
+    sampleLoad();
     if (r.status !== 0 || !existsSync(file)) { console.error(`Lighthouse failed (${form}).`); failed = true; continue; }
     results.push(JSON.parse(readFileSync(file, 'utf8')));
   }
-  if (!results.length) { failed = true; continue; } // nothing audited is never a pass
+  if (!results.length) { unaudited = true; continue; } // nothing audited is never a pass, with or without --check
   const score = k => Math.round(100 * median(results.map(j => j.categories[k]?.score ?? 0)));
   const metric = id => median(results.map(j => j.audits[id].numericValue));
   const cls = metric('cumulative-layout-shift');
@@ -75,4 +84,9 @@ for (const form of ['mobile', 'desktop']) {
   if (cls > MAX_CLS) { console.log(`  UNDER FLOOR: CLS ${cls.toFixed(3)} > ${MAX_CLS}`); failed = true; }
 }
 stop();
-process.exit(args.includes('--check') && failed ? 1 : 0);
+const peak = Math.max(...loads);
+const busy = loads.length > 0 && peak > loadLimit;
+console.log(loads.length ? `\nload ${loads[0].toFixed(1)} at the start, peak ${peak.toFixed(1)}, limit ${loadLimit}` : '\nload not checked on this platform: confirm the machine was idle before citing these numbers');
+if (busy) console.log('INVALID: the machine was too busy, so this run is neither a pass nor a regression. Rerun when idle.');
+if (unaudited) process.exit(2);
+process.exit(!args.includes('--check') ? 0 : busy ? 2 : failed ? 1 : 0);
