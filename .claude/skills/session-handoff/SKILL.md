@@ -75,9 +75,9 @@ _[date]_
 
 Omit a section entirely if it has nothing real to put in it (e.g., no firm decisions were made) — don't pad with placeholder text.
 
-## Planning handoff (Opus analysis -> Sonnet implementation)
+## Planning handoff (Sonnet planning with the advisor -> Sonnet implementation)
 
-Use this mode only when the user asks for a plan, or the session was explicitly an Opus planning session, and the plan is done; otherwise use the standard layout. Finish the plan first, then hand off and switch to Sonnet to build it. Do not start implementing on Opus.
+Use this mode only when the user asks for a plan, or the session was explicitly a planning session (Sonnet, consulting the advisor), and the plan is done; otherwise use the standard layout. Finish the plan first, then hand off and switch to Sonnet to build it. Do not start implementing in the planning session.
 
 Write the file to `.claude/handoffs/` using these sections instead of the standard layout. Everything must come from what was actually found, with nothing guessed; a field with nothing real says "none" or goes in Unresolved Questions.
 
@@ -107,9 +107,9 @@ _[date]_
 ```
 
 Steps, in order:
-1. Finish the analysis and plan on Opus. Verify the evidence and file paths before writing them down.
+1. Finish the analysis and plan, calling the advisor before the plan is final. Verify the evidence and file paths before writing them down.
 2. Write the handoff file and tell the user its path in one line.
-3. Switch the session to Sonnet: call `mcp__ccd_session_mgmt__set_session_model` (load it with ToolSearch first) if it is available. If it is not, tell the user to switch with `/model sonnet` and then run `/last-handoff`. Do not implement on Opus either way.
+3. Build in a fresh Sonnet session: tell the user to start one and run `/last-handoff`, or, if the session is already on Sonnet and the owner agrees, continue here. Do not switch the session to Opus.
 4. Sonnet resumes with `/last-handoff`: acceptance criteria and required tests are the definition of done, constraints are binding, and unresolved questions are asked before the step they block.
 
 ## Delivery
