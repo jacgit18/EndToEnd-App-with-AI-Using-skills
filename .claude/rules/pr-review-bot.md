@@ -38,4 +38,4 @@ Every project that opens PRs gets an automatic Claude review when a PR is opened
 - `ci-timeouts.mjs` covers the workflow's timeout.
 - That a project has the workflow at all follows from the PR kit (`guard-pr-create.sh`); the secret and `review` settings are advisory.
 
-Related: `ci-budget.md`, `dependency-security.md` (the action is pinned to a commit SHA), `feature-delivery.md` (one `/code-review` before the PR).
+Related: `ci-budget.md`, `dependency-security.md` (the action is pinned to a commit SHA), `feature-delivery.md` (one `/code-review` in a fork chat after the PR is open).

@@ -77,7 +77,7 @@ Omit a section entirely if it has nothing real to put in it (e.g., no firm decis
 
 ## Planning handoff (Sonnet planning with the advisor -> Sonnet implementation)
 
-Use this mode only when the user asks for a plan, or the session was explicitly a planning session (Sonnet, consulting the advisor), and the plan is done; otherwise use the standard layout. Finish the plan first, then hand off and switch to Sonnet to build it. Do not start implementing in the planning session.
+Use this mode only when the user asks for a plan, or the session was explicitly a planning session (Sonnet, consulting the advisor), and the plan is done; otherwise use the standard layout. Finish the plan first, then hand off and build in a fresh Sonnet session (step 3). Do not start implementing in the planning session unless step 3 allows it.
 
 Write the file to `.claude/handoffs/` using these sections instead of the standard layout. Everything must come from what was actually found, with nothing guessed; a field with nothing real says "none" or goes in Unresolved Questions.
 
