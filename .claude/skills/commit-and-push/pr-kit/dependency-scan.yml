@@ -59,9 +59,9 @@ jobs:
             exit 1
           elif printf '%s' "$out" | grep -q 'HTTP 403'; then
             echo "on=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Dependency review unavailable::GitHub answered 403 to the dependency diff call: dependency review is not available to this private repository on its plan (it needs GitHub Code Security) or to this token. Skipped. Still guarded: npm audit (known high or critical advisories in the root manifest) and dep-vet (packages added by non-bot PRs). Not guarded: the review's diff-based vulnerability and license check, and packages added by Dependabot PRs beyond npm audit. Response: $(printf '%s' "$out" | tr '\n' ' ')"
+            echo "::warning title=Dependency review unavailable::GitHub answered 403 to the dependency diff call: the dependency graph may be off (turn it on in Settings, Code security, also Dependabot alerts and security updates), or this is a private repository whose plan lacks dependency review (it needs GitHub Code Security), or this token may not read it. Skipped. Still guarded: npm audit (known high or critical advisories in the root manifest) and dep-vet (npm packages added by non-bot PRs). Not guarded: the review's diff-based vulnerability and license check, and packages added by Dependabot PRs beyond npm audit. Response: $(printf '%s' "$out" | tr '\n' ' ')"
           else
-            echo "::error title=Dependency review check failed::Could not tell whether dependency review can run: $out"
+            echo "::error title=Dependency review check failed::Could not tell whether dependency review can run: $(printf '%s' "$out" | tr '\n' ' ')"
             exit 1
           fi
       - if: steps.graph.outputs.on == 'true'

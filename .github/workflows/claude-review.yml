@@ -47,7 +47,7 @@ jobs:
           REASON: ${{ steps.pick.outputs.reason }}
         run: |
           echo "### Review model: $MODEL ($TIER) - $REASON" >> "$GITHUB_STEP_SUMMARY"
-          echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT" # only comments made after this count as this run's review
+          echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT" # only comments made or edited after this count as this run's review
       - uses: anthropics/claude-code-action@61a9c274fa7110a66dfafc1bbbced03833eb25fe # v1
         id: review
         continue-on-error: true # a failed review (usage limits reached, an expired token, an action error) leaves the job, and so the PR check, green
@@ -85,7 +85,7 @@ jobs:
           SINCE: ${{ steps.start.outputs.since }}
         run: |
           set -o pipefail # a failed gh call must fail the step, not read as "0 comments"
-          posted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '[.[] | select(.created_at >= env.SINCE and (.body | test("^[[:space:]#>*_]*Reviewed by")))] | length' | awk '{s+=$1} END {print s+0}')"
+          posted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '[.[] | select(.updated_at >= env.SINCE and (.body | test("^[[:space:]#>*_]*Reviewed by")))] | length' | awk '{s+=$1} END {print s+0}')"
           if [ "$posted" = "0" ]; then
             echo "::warning title=Claude review posted nothing::The review step succeeded but this run left no \"Reviewed by\" comment on this PR (the action skips itself when the PR changes this workflow file). This PR has no automated review."
             echo "### Claude review posted nothing" >> "$GITHUB_STEP_SUMMARY"
