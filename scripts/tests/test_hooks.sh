@@ -122,6 +122,13 @@ t_cw_iterations() {
   printf '{"type":"assistant","message":{"usage":{"input_tokens":0}}}\n' >> "$T/tr.jsonl"
   run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0003"}' bash "$HOOKS/context-watch.sh"
   assert_contains "$OUT" "~150000/200000" "zero-usage placeholder skipped"
+  # sizes from before a compaction do not count
+  printf '{"type":"system","subtype":"compact_boundary"}\n{"type":"assistant","message":{"usage":{"input_tokens":0}}}\n' >> "$T/tr.jsonl"
+  run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0004"}' bash "$HOOKS/context-watch.sh"
+  assert_status "$RC" 0; assert_eq "$OUT" "" "nothing newer than the compaction: silent"
+  printf '{"type":"assistant","message":{"usage":{"input_tokens":90000}}}\n' >> "$T/tr.jsonl"
+  run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0005"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "~90000/200000" "first turn after the compaction counts again"
 }
 case_ "context-watch: several model calls in one turn are not added together" t_cw_iterations
 
