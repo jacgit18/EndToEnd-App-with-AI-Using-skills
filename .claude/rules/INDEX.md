@@ -9,7 +9,7 @@ One line per rule file: what it decides and what enforces it. Read the file when
 | `ci-budget.md` | CI job timeouts, per-project CI budget, no silent pipeline growth, test pruning by proposal | `scripts/ci-timeouts.mjs` (PR kit), PR template line |
 | `new-project-claude-md-template.md` | lean CLAUDE.md template for a new project | advisory |
 | `new-project-order.md` | Day-1 checklist for a new project, guardrails added at triggers, features stop when a trigger fires; lean CLAUDE.md template | advisory (stage table) |
-| `pr-review-bot.md` | the GitHub review bot is an addition and never the review; the review of record is the fork-chat `/code-review` | `reviewModel.test.js`, `claude-review.yml` (PR kit) |
+| `pr-review-bot.md` | the GitHub review bot is an addition and never the review; the review of record is the fork-chat `/code-review` | `reviewModel.test.js`, `claude-review.yml` (PR kit); secret and `review` settings advisory |
 | `branch-naming.md` | branch is `<letter>-<slug>`, letter = PR label | `guard-pr-create.sh` hook |
 | `commands.md` | git scripts, lint, smoke tests | the scripts |
 | `conventions.md` | branches, commits, staging, docs location, prod deploys | `commit.sh`, permissions |
