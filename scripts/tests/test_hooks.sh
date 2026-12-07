@@ -101,6 +101,26 @@ t_cw_once() {
 }
 case_ "context-watch: fires once per session; survives malformed line + final null-usage line" t_cw_once
 
+# Synthetic usage: top level is the sum of the two "message" calls; the advisor's own context is separate.
+t_cw_iterations() {
+  local it='{"type":"message","input_tokens":2,"cache_read_input_tokens":%s,"cache_creation_input_tokens":0}'
+  local adv='{"type":"advisor_message","input_tokens":170000,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}'
+  # shellcheck disable=SC2059
+  printf '{"type":"assistant","message":{"usage":{"input_tokens":4,"cache_read_input_tokens":139998,"cache_creation_input_tokens":0,"iterations":[%s,%s,%s]}}}\n' \
+    "$(printf "$it" 69000)" "$adv" "$(printf "$it" 70998)" > "$T/tr.jsonl"
+  local p='{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0001"}'
+  run_in "$p" bash "$HOOKS/context-watch.sh"
+  assert_status "$RC" 0; assert_eq "$OUT" "" "71k real context is below 120k, although the top level says 140k"
+  export HANDOFF_RATIO=0.30
+  run_in "$p" bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "~71000/200000" "uses the last message call, not the sum or the advisor"
+  # no usable message entry -> fall back to the top-level counts
+  printf '{"type":"assistant","message":{"usage":{"input_tokens":150000,"iterations":[]}}}\n' > "$T/tr.jsonl"
+  run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0002"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "~150000/200000" "empty iterations: top-level counts"
+}
+case_ "context-watch: several model calls in one turn are not added together" t_cw_iterations
+
 t_cw_below() {
   mk_transcript "$T/tr.jsonl" 1000
   run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"s"}' bash "$HOOKS/context-watch.sh"
