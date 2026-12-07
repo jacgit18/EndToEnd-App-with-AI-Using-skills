@@ -106,7 +106,7 @@ A fix that nothing guards erodes. Before finishing, make sure the project can ho
 2. Add the standing rule to the project's CLAUDE.md and a "Lighthouse run" line to its PR template (the wording is in `.claude/rules/web-accessibility-and-lighthouse.md`, "Keep the score on every UI change").
 3. Write the baseline numbers and the remaining "room to improve" list into the project's design-system doc.
 
-The runner reuses Playwright's Chromium and `npx lighthouse`; it needs no install. It is a local guard, not a CI gate, because scores wobble by about 3 points on a busy machine.
+The runner reuses Playwright's Chromium and `npx lighthouse`; it needs no install. It is a local guard, not a CI gate, because scores wobble by about 3 points on a busy machine. When load starts above half the cores, or later passes the runner's higher limit, the timing numbers are stamped INVALID and `--check` exits 2 (1 if an accessibility, best-practices or SEO floor failed): rerun idle, and report performance as `not run` until then.
 
 ## What not to change
 
