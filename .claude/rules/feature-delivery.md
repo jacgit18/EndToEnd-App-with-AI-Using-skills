@@ -54,7 +54,6 @@ Ask only what the docs do not answer. Group by theme.
 - **Endpoints:** the feature's route prefix and module, the guard for each route (session, admin, paid, token), rate limit and key, body limit, cache header, and its guard-matrix row (`endpoint-guards.md`).
 - **Parallelism:** the feature's folder, the contract (type, route, table) another task needs merged first, the shared files it touches as registry lines, and its wave in the touch map (`parallel-agent-structure.md`).
 - **Mechanism limits:** what the queue, push, job runner or API allows (pending per key, how far ahead, how often), whether the path runs with no signed-in user (RLS, migration), and that every named screen or flag exists; read the code first.
-- **Browser capabilities:** camera, notifications, clipboard, share target, install or offline: do `Permissions-Policy`, the CSP, the other security headers, the manifest and the service worker allow it? Name the test that pins the setting and what is tried on a real device; read the server's headers first.
 - **Cost and risk:** per-use cost and the cap, new dependency (`dependency-selection.md`), third party, kill criteria.
 - **Verification:** which tests, which need a real device, what the owner will try, Lighthouse impact.
 - **Docs:** which docs change (feature map, `ux/`, `data/`, ADR, changelog).
