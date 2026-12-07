@@ -74,3 +74,19 @@ jobs:
           echo "### Claude review did not run" >> "$GITHUB_STEP_SUMMARY"
           echo "The review step failed; this PR has no automated review. Check the plan usage limits and the CLAUDE_CODE_OAUTH_TOKEN secret (it expires after a year)." >> "$GITHUB_STEP_SUMMARY"
           gh pr comment ${{ github.event.pull_request.number }} --body "**Claude review did not run** (the review call failed, usually usage limits or the token). This PR has no automated review: review it by hand. Run: $RUN_URL"
+      # A review step that ends "success" without posting anything (the action skips itself, for example when the PR changes this workflow file) must not look like a review either.
+      - name: Report a review that posted nothing
+        if: ${{ steps.review.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail # a failed gh call must fail the step, not read as "0 comments"
+          posted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("Reviewed by"))] | length' | awk '{s+=$1} END {print s+0}')"
+          if [ "$posted" = "0" ]; then
+            echo "::warning title=Claude review posted nothing::The review step succeeded but no \"Reviewed by\" comment is on this PR (the action skips itself when the PR changes this workflow file). This PR has no automated review."
+            echo "### Claude review posted nothing" >> "$GITHUB_STEP_SUMMARY"
+            echo "The review step ended without a summary comment; treat this PR as not reviewed by the bot." >> "$GITHUB_STEP_SUMMARY"
+            # The annotation alone is invisible on the PR (a later label-triggered run replaces the check row), so say it on the PR too.
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "Claude review posted nothing on this run (the action skips itself when a PR changes its own workflow file). This PR has no automated review." || echo "::warning title=Could not comment::The no-review notice could not be posted on the PR."
+          fi
