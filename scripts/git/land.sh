@@ -75,6 +75,11 @@ if ! gh pr merge "$prnum" "$method" --delete-branch; then
   newstate="$(gh pr view "$prnum" --json state -q .state 2>/dev/null || true)"
   if [ "$newstate" = "MERGED" ]; then
     echo "land.sh: gh reported an error, but PR #$prnum is MERGED on GitHub — continuing with the local resync." >&2
+  elif [ "$(gh pr view "$prnum" --json isDraft -q .isDraft 2>/dev/null || true)" = "true" ]; then
+    echo >&2
+    echo "land.sh: merge did not go through — PR #$prnum is still a draft." >&2
+    echo "land.sh: once it is reviewed and checks are green:  gh pr ready $prnum" >&2
+    exit 1
   else
     echo >&2
     echo "land.sh: merge did not go through — checks pending, branch protection, or a conflict." >&2
