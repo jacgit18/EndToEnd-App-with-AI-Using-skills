@@ -102,7 +102,10 @@ if [ -x "$helper" ] && vault_dir="$("$helper" "$PROJECT_DIR")"; then
   - if that write is refused, write it to ${vault_dir}/${name} instead (do not write .claude/ another way)"
   fi
   write_lines="${write_lines}
-  - a note in the vault starts with the properties block copied from a sibling note"
+  - a note in the vault starts with the properties block copied from a sibling note (or one in another project's handoffs/)"
+elif [ -x "$helper" ] && "$helper" --is-worktree "$PROJECT_DIR"; then
+  write_lines="${write_lines}
+  - this is a git worktree and no vault was found: tell the user the note goes when the worktree is removed"
 fi
 
 cat <<EOF

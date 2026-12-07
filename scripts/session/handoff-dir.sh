@@ -7,7 +7,8 @@
 #
 #   handoff-dir.sh [project-dir]                print the vault handoffs folder (exit 1: no vault)
 #   handoff-dir.sh --is-worktree [project-dir]  exit 0 in a linked git worktree
-#   handoff-dir.sh --list [project-dir]         newest handoff-*.md from every place, newest first
+#   handoff-dir.sh --list [project-dir]         newest handoff-*.md from every place, newest first,
+#                                               leaving out notes whose Status says they are over
 #
 # HANDOFF_VAULT: the folder holding one folder per project.
 set -u
@@ -18,6 +19,9 @@ case "${1:-}" in
   --is-worktree) mode=worktree; shift ;;
 esac
 project="${1:-${CLAUDE_PROJECT_DIR:-$PWD}}"
+# A subfolder means the same project: notes sit at the top of its tree.
+top="$(git -C "$project" rev-parse --show-toplevel 2>/dev/null || true)"
+[ -n "$top" ] && project="$top"
 vault="${HANDOFF_VAULT:-$HOME/Videos/DevHiveMind/Projects}"
 
 common="$(git -C "$project" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
@@ -26,8 +30,6 @@ linked=0; main="$project"
 if [ -n "$common" ] && [ "$gitdir" != "$common" ]; then
   linked=1
   [ "${common##*/}" = ".git" ] && main="${common%/.git}"
-elif [ -n "$common" ]; then
-  main="$(git -C "$project" rev-parse --show-toplevel 2>/dev/null || printf '%s' "$project")"
 fi
 
 [ "$mode" = worktree ] && { [ "$linked" = 1 ]; exit; }
@@ -54,5 +56,14 @@ shopt -s nullglob
 files=("$project"/.claude/handoffs/handoff-*.md)
 [ "$main" -ef "$project" ] || files+=("$main"/.claude/handoffs/handoff-*.md)
 [ -n "$vault_dir" ] && files+=("$vault_dir"/handoff-*.md)
-[ "${#files[@]}" -gt 0 ] && ls -t -- "${files[@]}"
+[ "${#files[@]}" -gt 0 ] || exit 0
+
+# A note whose properties block says it is over is not one to resume.
+over() {
+  awk 'NR==1 { if ($0 != "---") exit 1; next }
+       $0 == "---" { exit 1 }
+       tolower($0) ~ /^status:[ \t]*["\047]?(finished|closed|superseded|reference)/ { found=1; exit }
+       END { exit !found }' "$1"
+}
+ls -t -- "${files[@]}" | while IFS= read -r f; do over "$f" || printf '%s\n' "$f"; done
 exit 0

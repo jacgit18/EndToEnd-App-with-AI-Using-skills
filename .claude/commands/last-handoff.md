@@ -14,10 +14,10 @@ matched against handoff filenames (`/last-handoff pr239`).
 ## 1. Find the handoff
 
 Newest handoffs in this project (by modified time):
-!`h="$(dirname "$(readlink -f "$HOME/.claude/commands/last-handoff.md")")/../../scripts/session/handoff-dir.sh"; if [ -x "$h" ]; then "$h" --list | head -5; else echo "(handoff-dir.sh not found: vault not searched)"; ls -t "${CLAUDE_PROJECT_DIR:-$PWD}"/.claude/handoffs/handoff-*.md 2>/dev/null | head -5; fi`
+!`h="$(dirname "$(readlink -f "$HOME/.claude/commands/last-handoff.md")")/../../scripts/session/handoff-dir.sh"; if [ -x "$h" ]; then "$h" --list | head -5; else echo "(handoff-dir.sh not found: vault not searched)"; ls -t "${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}"/.claude/handoffs/handoff-*.md 2>/dev/null | head -5; fi`
 
 - No argument: handoffs pile up and several can belong to different tasks the same day. If the newest two or three name different branches or goals, read only each file's title and Goal line, show them, and ask which to resume before reading further or editing anything (one session opened the wrong handoff and began editing the wrong feature). If only one plausible handoff exists, take it.
-- A vault note whose `Status` property says it is finished is not one to resume: skip it, even when listed first.
+- The list leaves out notes whose `Status` property starts with finished, closed, superseded or reference. A path given as the argument is still read.
 - `$ARGUMENTS` is an existing file: use it.
 - `$ARGUMENTS` is a keyword: take the newest file whose name contains it.
 - Nothing listed, or no match: say so in one line and stop. Do not guess a handoff from another

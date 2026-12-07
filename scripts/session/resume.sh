@@ -24,7 +24,8 @@ else
 fi
 
 [ -n "${latest:-}" ] && [ -f "$latest" ] || {
-  echo "resume: no handoff-*.md found in ${arg}" >&2
+  where="$arg"; [ $# -eq 0 ] && where="$arg or the vault handoffs folder (finished notes are skipped)"
+  echo "resume: no handoff-*.md found in ${where}" >&2
   echo "       (the context-watch hook writes one once context crosses the threshold)" >&2
   exit 1
 }
