@@ -204,4 +204,25 @@ t_land_no_gh() {
 }
 case_ "land.sh: without gh on PATH exits non-zero with a clear message" t_land_no_gh
 
+t_land_draft() {
+  mkrepo_commit "$T/r"; cd "$T/r"
+  mkdir "$T/bin"
+  cat > "$T/bin/gh" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  *"--json number"*) printf '7\tmain\tOPEN\tb-x\n' ;;
+  *"pr merge"*) exit 1 ;;
+  *"--json state"*) echo OPEN ;;
+  *"--json isDraft"*) echo "$STUB_DRAFT" ;;
+esac
+STUB
+  chmod +x "$T/bin/gh"
+  STUB_DRAFT=true PATH="$T/bin:$PATH" run bash "$G/land.sh" 7
+  assert_status "$RC" 1; assert_contains "$OUT" "still a draft"; assert_contains "$OUT" "gh pr ready 7"
+  assert_not_contains "$OUT" "--auto"
+  STUB_DRAFT=false PATH="$T/bin:$PATH" run bash "$G/land.sh" 7
+  assert_status "$RC" 1; assert_contains "$OUT" "--auto"; assert_not_contains "$OUT" "still a draft"
+}
+case_ "land.sh: a refused merge of a draft PR says it is a draft" t_land_draft
+
 finish

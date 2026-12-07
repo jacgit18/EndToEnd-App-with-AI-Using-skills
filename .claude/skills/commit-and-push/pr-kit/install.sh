@@ -48,9 +48,10 @@ if [ -f package.json ] && grep -q '"vitest"' package.json && [ -f scripts/prBody
   echo "smoke    running the kit tests against this project's config and template"
   npx --no-install vitest run scripts/prBody.test.js scripts/depVet.test.js scripts/ciTimeouts.test.js scripts/reviewModel.test.js || echo "WARNING: kit tests fail here: fix pr-kit.json or the template before the first PR" >&2
 fi
-rule='Pull requests: never write the description by hand. Run `node scripts/pr-body.mjs --what "<what and why>" > body.md`, then `gh pr create --body-file body.md`.'
+rule='Pull requests: never write the description by hand. Run `node scripts/pr-body.mjs --what "<what and why>" > body.md`, then `gh pr create --draft --body-file body.md`.'
 if [ -f CLAUDE.md ]; then
   if grep -q 'scripts/pr-body.mjs' CLAUDE.md; then echo "kept     CLAUDE.md (rule already there)"
+    grep -qE 'gh pr create[^`;(]*[[:space:]]--draft([[:space:]`.,;)]|$)' CLAUDE.md || echo "WARNING: CLAUDE.md does not say 'gh pr create --draft': update its pull request rule by hand" >&2
   else printf '\n- %s\n' "$rule" >> CLAUDE.md; echo "appended CLAUDE.md rule"; fi
 else echo "no CLAUDE.md: add this line to the project's instructions: $rule"; fi
 node scripts/ci-timeouts.mjs || echo "WARNING: some jobs have no timeout-minutes (ci-budget.md): add one to each, about 2x its measured runtime, before the first PR" >&2
