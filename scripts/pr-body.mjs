@@ -9,7 +9,7 @@
 //   --tracker "<note>"             fills the "PR tracker:" line: the PR-TRACKER.md row you updated (feature; for a fix PR also the cause code)
 //   --type <bug|enhancement|documentation|dependencies|chore>   the PR's label when the guess below is wrong
 //   --apply <pr number>            after the PR exists, add its label: `node scripts/pr-body.mjs --apply 478` (creates the label if the repo lacks it)
-//   gh pr create --title "..." --body-file /tmp/body.md --label <the label printed on stderr>
+//   gh pr create --draft --title "..." --body-file /tmp/body.md --label <the label printed on stderr>
 //
 // The audience is worked out from the diff against origin/main (the reason goes to stderr), and --audience <key> overrides it:
 //   na        every changed file is a doc, test, script, tool, CI or config file: nothing a user can see
@@ -148,7 +148,7 @@ function main(argv) {
   const found = given ? { audience: given, reason: 'given with --audience' } : inferAudience(files, diffs, config);
   console.error(`Audience: ${found.audience} (${found.reason}). ${files.length} file(s) against ${base}.`);
   const kind = typeGiven ? { type: typeGiven, reason: 'given with --type' } : inferType({ branch: git('branch', '--show-current').trim(), files, what: arg('--what') || '', tracker: arg('--tracker') || '' }, config);
-  console.error(`Label: ${kind.type} (${kind.reason}). After the PR is open: node scripts/pr-body.mjs --apply <number> (or gh pr create --label ${kind.type}).`);
+  console.error(`Label: ${kind.type} (${kind.reason}). Add it once the PR is open: node scripts/pr-body.mjs --apply <number> (creates a missing label). If the repo already has the label, gh pr create --draft --label ${kind.type} adds it when opening.`);
   const template = readFileSync(fileURLToPath(new URL('../.github/pull_request_template.md', import.meta.url)), 'utf8');
   if (!arg('--changelog') && arg('--what')) console.error('No --changelog given: the Changelog section is the --what text (cut at a sentence end past 600 characters). Pass --changelog "..." to say it shorter.');
   for (const w of deliveryWarnings({ brief: arg('--brief'), split: arg('--split'), tracker: arg('--tracker'), trackerLine: /^PR tracker:/m.test(template), overlaps: overlappingPrs(files, otherOpenPrs(git)) })) console.error(w);
