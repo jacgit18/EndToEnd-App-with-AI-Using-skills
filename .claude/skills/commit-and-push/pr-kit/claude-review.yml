@@ -1,11 +1,11 @@
 name: Claude review
 
-# Reviews each pull request against the rules in CLAUDE.md and comments on it. Review only: it never pushes commits.
+# Off for now (see "Manual start only" below). When on, it reviews each pull request against the rules in CLAUDE.md and comments on it. Review only: it never pushes commits.
 # The model comes from what the PR changes (scripts/review-model.mjs, rule pr-review-bot.md): Opus for risky paths or a big diff, Sonnet otherwise.
-# Settings per project: "review" in .github/pr-kit.json. Force a tier with the label review:deep or review:standard (adding one after the PR is open re-runs the review).
+# Settings per project: "review" in .github/pr-kit.json. Force a tier with the label review:deep or review:standard (once the bot is on again, adding one to an open PR re-runs the review).
 # Manual start only (owner decision, 2026-11-22; applied here 2026-12-07): the fork-chat review is the review of record. The job below still reads pull_request context,
 # so a manual run skips until it is reworked for the day the bot comes back. To switch it on again, restore `pull_request: types: [opened, ready_for_review, labeled]`.
-# Bills the owner's Claude subscription, not API credits: needs the CLAUDE_CODE_OAUTH_TOKEN repository secret (made with `claude setup-token`; rule pr-review-bot.md). Reviews count against the plan's usage limits. Skipped for forks and bot-authored PRs (no secret there, and Dependabot PRs are routine).
+# Bills the owner's Claude subscription, not API credits: once switched on it needs the CLAUDE_CODE_OAUTH_TOKEN repository secret (made with `claude setup-token`; rule pr-review-bot.md). Reviews count against the plan's usage limits. Skipped for forks and bot-authored PRs (no secret there, and Dependabot PRs are routine).
 # Optional: never make it a required check. The review step carries continue-on-error, and a failed review says so loudly on the PR instead of passing silently.
 on:
   workflow_dispatch:
@@ -40,12 +40,14 @@ jobs:
             { echo "model=claude-sonnet-5-5"; echo "tier=standard"; echo "turns=30"; echo "reason=picker failed"; } >> "$GITHUB_OUTPUT"
           }
       - name: Say which model reviews
+        id: start
         env:
           TIER: ${{ steps.pick.outputs.tier }}
           MODEL: ${{ steps.pick.outputs.model }}
           REASON: ${{ steps.pick.outputs.reason }}
         run: |
           echo "### Review model: $MODEL ($TIER) - $REASON" >> "$GITHUB_STEP_SUMMARY"
+          echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT" # only comments made or edited after this count as this run's review
       - uses: anthropics/claude-code-action@d70510b174a1244958df0b03166a54912811f3e6 # v1
         id: review
         continue-on-error: true # a failed review (usage limits reached, an expired token, an action error) leaves the job, and so the PR check, green
@@ -80,11 +82,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
+          SINCE: ${{ steps.start.outputs.since }}
         run: |
           set -o pipefail # a failed gh call must fail the step, not read as "0 comments"
-          posted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '[.[] | select(.body | startswith("Reviewed by"))] | length' | awk '{s+=$1} END {print s+0}')"
+          posted="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '[.[] | select(.updated_at >= env.SINCE and (.body | test("^[[:space:]#>*_]*Reviewed by")))] | length' | awk '{s+=$1} END {print s+0}')"
           if [ "$posted" = "0" ]; then
-            echo "::warning title=Claude review posted nothing::The review step succeeded but no \"Reviewed by\" comment is on this PR (the action skips itself when the PR changes this workflow file). This PR has no automated review."
+            echo "::warning title=Claude review posted nothing::The review step succeeded but this run left no \"Reviewed by\" comment on this PR (the action skips itself when the PR changes this workflow file). This PR has no automated review."
             echo "### Claude review posted nothing" >> "$GITHUB_STEP_SUMMARY"
             echo "The review step ended without a summary comment; treat this PR as not reviewed by the bot." >> "$GITHUB_STEP_SUMMARY"
             # The annotation alone is invisible on the PR (a later label-triggered run replaces the check row), so say it on the PR too.
