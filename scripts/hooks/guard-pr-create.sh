@@ -30,7 +30,7 @@ if [ ! -f "$dir/scripts/pr-body.mjs" ]; then
   exit 2
 fi
 case "$cmd" in *"--body-file"*|*" -F "*|*"--fill"*) ;; *)
-  echo "Blocked: this project builds PR descriptions with scripts/pr-body.mjs. Run: node scripts/pr-body.mjs --what \"...\" > body.md, then gh pr create --body-file body.md (keep the attribution line at the end)." >&2
+  echo "Blocked: this project builds PR descriptions with scripts/pr-body.mjs. Run: node scripts/pr-body.mjs --what \"...\" > body.md, then gh pr create --draft --body-file body.md (keep the attribution line at the end)." >&2
   exit 2 ;;
 esac
 exit 0
