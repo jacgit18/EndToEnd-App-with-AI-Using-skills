@@ -14,6 +14,7 @@ One line per rule file: what it decides and what enforces it. Read the file when
 | `commands.md` | git scripts, lint, smoke tests | the scripts |
 | `conventions.md` | branches, commits, staging, docs location, prod deploys | `commit.sh`, permissions |
 | `desktop-layout-width.md` | page container capped at 1920 px, desktop checked at 1920 and 2560 | advisory |
+| `dependent-work-and-pr-review.md` | dependent work starts from the open PR's tip; every PR gets a fork-chat code review | advisory |
 | `definition-of-done.md` | project DoD and per-feature Done when | PR template Done section |
 | `dependency-security.md` | no install without approval; vetting; CI scans; repo prerequisites | `permissions.ask`, `dependency-scan.yml` |
 | `dependency-selection.md` | library or build ladder | advisory (PR package delta) |
@@ -31,10 +32,10 @@ One line per rule file: what it decides and what enforces it. Read the file when
 | `production-access.md` | read-only production, owner runs commands | advisory |
 | `pure-move-refactors.md` | file splits as pure moves | the guard each refactor adds |
 | `repo-map.md` | what is tracked in this checkout | advisory |
-| `rule-enforcers.md` | every rule names an enforcer; new guards tested for false positives | advisory |
+| `rule-enforcers.md` | every rule names an enforcer; a silent pass or a switched-off guard counts as missing; new guards tested for false positives | advisory |
 | `session-git-hygiene.md` | one worktree per session; no stray commits | `permissions.ask` |
 | `skill-architecture.md` | skill file shape, slash-only skills | `lint.sh` |
-| `test-run-protocol.md` | reading test failures under load | advisory |
+| `test-run-protocol.md` | reading test failures under load; load gate on timing runs | `lighthouse.mjs` exit 2 (`test_lighthouse.sh`); rest advisory |
 | `web-accessibility-and-lighthouse.md` | WCAG target, Lighthouse floors | `scripts/lighthouse.mjs --check` |
 | `decision-labels.md` | every decision put to the owner states load-bearing and undo cost beside the recommendation | advisory |
 
