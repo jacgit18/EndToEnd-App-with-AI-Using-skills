@@ -64,7 +64,7 @@ Ask only what the docs do not answer. Group by theme.
 
 - Work only from the brief; a new idea goes to the Inbox, a changed meaning of done is said out loud and edited into the brief.
 - Run the project's check once before pushing, not after each commit; cheap checks (typecheck, one test file) as you go.
-- One `/code-review` on the full diff before opening the PR, fixes in the same branch.
+- One `/code-review` on the full diff, run in a forked chat after the PR is open (`dependent-work-and-pr-review.md`), on Sonnet unless the owner names another model; fixes go in the same branch.
 - One PR, body from the project's script, with the brief linked and the Done when list reported as verified, read-only, agent-reported or not run (`evidence-labels.md`).
 - Docs and changelog updated in that PR, not in follow-ups.
 
