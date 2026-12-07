@@ -179,7 +179,7 @@ function main(argv) {
   const found = given ? { audience: given, reason: 'given with --audience' } : inferAudience(files, diffs, config);
   console.error(`Audience: ${found.audience} (${found.reason}). ${files.length} file(s) against ${base}.`);
   const kind = typeGiven ? { type: typeGiven, reason: 'given with --type' } : inferType({ branch: git('branch', '--show-current').trim(), files, what: arg('--what') || '', tracker: arg('--tracker') || '' }, config);
-  console.error(`Label: ${kind.type} (${kind.reason}). After the PR is open: node scripts/pr-body.mjs --apply <number> (or gh pr create --draft --label ${kind.type}).`);
+  console.error(`Label: ${kind.type} (${kind.reason}). Add it when opening (gh pr create --draft --label ${kind.type}), or once the PR is open: node scripts/pr-body.mjs --apply <number>.`);
   const template = readFileSync(fileURLToPath(new URL('../.github/pull_request_template.md', import.meta.url)), 'utf8');
   if (!arg('--changelog') && arg('--what')) console.error('No --changelog given: the Changelog section is the --what text (cut at a sentence end past 600 characters). Pass --changelog "..." to say it shorter.');
   for (const w of deliveryWarnings({ brief: arg('--brief'), split: arg('--split'), tracker: arg('--tracker'), trackerLine: /^PR tracker:/m.test(template), overlaps: overlappingPrs(files, otherOpenPrs(git)) })) console.error(w);
