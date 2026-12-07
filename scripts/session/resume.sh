@@ -5,7 +5,7 @@
 # a handoff into .claude/handoffs/ . Run this in a new terminal to start a clean
 # session that already has that context.
 #
-#   scripts/session/resume.sh            # newest handoff in .claude/handoffs/
+#   scripts/session/resume.sh            # newest handoff in .claude/handoffs/ or the vault folder
 #   scripts/session/resume.sh path.md    # a specific handoff file
 #   scripts/session/resume.sh some/dir   # newest handoff in some/dir
 set -euo pipefail
@@ -13,7 +13,9 @@ set -euo pipefail
 PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$PWD}"
 arg="${1:-$PROJECT_DIR/.claude/handoffs}"
 
-if [ -f "$arg" ]; then
+if [ $# -eq 0 ]; then
+  latest="$("$(dirname "$(readlink -f "$0")")/handoff-dir.sh" --list "$PROJECT_DIR" | head -n1 || true)"
+elif [ -f "$arg" ]; then
   latest="$arg"
 elif [ -d "$arg" ]; then
   latest="$(ls -t "$arg"/handoff-*.md 2>/dev/null | head -n1 || true)"
@@ -22,7 +24,8 @@ else
 fi
 
 [ -n "${latest:-}" ] && [ -f "$latest" ] || {
-  echo "resume: no handoff-*.md found in ${arg}" >&2
+  where="$arg"; [ $# -eq 0 ] && where="$arg or the vault handoffs folder (finished notes are skipped)"
+  echo "resume: no handoff-*.md found in ${where}" >&2
   echo "       (the context-watch hook writes one once context crosses the threshold)" >&2
   exit 1
 }

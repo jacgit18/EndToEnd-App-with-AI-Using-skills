@@ -148,6 +148,52 @@ t_cw_below() {
 }
 case_ "context-watch: silent below threshold / missing / garbage transcript; limit knob" t_cw_below
 
+# --- handoff fallback folder ---
+t_handoff_dir() {
+  local v="$T/my vault" main="$T/FIndash" wt="$T/wt one" H="$SCRIPTS/session/handoff-dir.sh"
+  mkdir -p "$v/Fin-Dash/handoffs"
+  export HANDOFF_VAULT="$v"
+  git init -q "$main"; git -C "$main" -c user.email=t@t -c user.name=t commit -q --allow-empty -m i
+  git -C "$main" worktree add -q "$wt" -b side
+  assert_eq "$("$H" "$main")" "$v/Fin-Dash/handoffs" "name matched ignoring case and hyphen"
+  assert_eq "$("$H" "$wt")" "$v/Fin-Dash/handoffs" "a worktree uses its main checkout's name"
+  "$H" --is-worktree "$wt"; assert_status "$?" 0 "worktree detected"
+  "$H" --is-worktree "$main"; assert_status "$?" 1 "main checkout is not one"
+  mkdir -p "$main/.claude/handoffs"
+  touch -d '2026-01-01' "$main/.claude/handoffs/handoff-old.md"
+  touch -d '2026-01-02' "$v/Fin-Dash/handoffs/handoff-new.md"
+  assert_eq "$("$H" --list "$wt")" "$v/Fin-Dash/handoffs/handoff-new.md
+$main/.claude/handoffs/handoff-old.md" "list reads vault and main checkout, newest first"
+  mkdir -p "$main/sub"
+  assert_eq "$("$H" --list "$main/sub" | wc -l)" "2" "a subfolder lists the same notes"
+  printf -- '---\nStatus: "finished: merged"\n---\n' > "$v/Fin-Dash/handoffs/handoff-done.md"
+  printf -- '---\nStatus: "current"\n---\nStatus: finished\n' > "$v/Fin-Dash/handoffs/handoff-open.md"
+  touch -d '2026-01-03' "$v/Fin-Dash/handoffs/handoff-open.md"
+  touch -d '2026-01-04' "$v/Fin-Dash/handoffs/handoff-done.md"
+  assert_eq "$("$H" --list "$main" | head -n1)" "$v/Fin-Dash/handoffs/handoff-open.md" "finished note skipped; only the properties block counts"
+  echo OPEN-NOTE > "$T/note"; cat "$T/note" >> "$v/Fin-Dash/handoffs/handoff-open.md"
+  touch -d '2026-01-03' "$v/Fin-Dash/handoffs/handoff-open.md"
+  mkdir -p "$T/bin"; printf '#!/bin/sh\nprintf "%%s" "$1"\n' > "$T/bin/claude"; chmod +x "$T/bin/claude"
+  assert_contains "$(PATH="$T/bin:$PATH" CLAUDE_PROJECT_DIR="$main" "$SCRIPTS/session/resume.sh" 2>/dev/null)" "OPEN-NOTE" "resume.sh without an argument takes the newest open note"
+  HANDOFF_VAULT="$T/none" "$H" "$main" >/dev/null; assert_status "$?" 1 "no vault: exit 1"
+
+  mk_transcript "$T/tr.jsonl" 150000
+  export CLAUDE_PROJECT_DIR="$main"
+  run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"main0001"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "write the handoff to .claude/handoffs/" "main checkout: repo folder first"
+  assert_contains "$OUT" "if that write is refused, write it to $v/Fin-Dash/handoffs/"
+  export CLAUDE_PROJECT_DIR="$wt"
+  run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"wtre0001"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "write the handoff to $v/Fin-Dash/handoffs/" "worktree: vault only"
+  case "$OUT" in *"write the handoff to .claude/"*) assert_eq "repo path" "" "worktree must not name .claude/" ;; esac
+  HANDOFF_VAULT="$T/none" run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"nova0001"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "write the handoff to .claude/handoffs/" "no vault: repo folder"
+  export CLAUDE_PROJECT_DIR="$wt"
+  HANDOFF_VAULT="$T/none" run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"nowt0001"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "goes when the worktree is removed" "no vault in a worktree: warn"
+}
+case_ "handoff-dir: vault fallback, worktree detection, listing and hook wording" t_handoff_dir
+
 # --- catalog-drift-check ---
 drift_sandbox() { # sandbox with scripts + one broken skill
   local p="$CLAUDE_PROJECT_DIR"; copy_scripts "$p"
