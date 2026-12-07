@@ -54,6 +54,7 @@ Ask only what the docs do not answer. Group by theme.
 - **Endpoints:** the feature's route prefix and module, the guard for each route (session, admin, paid, token), rate limit and key, body limit, cache header, and its guard-matrix row (`endpoint-guards.md`).
 - **Parallelism:** the feature's folder, the contract (type, route, table) another task needs merged first, the shared files it touches as registry lines, and its wave in the touch map (`parallel-agent-structure.md`).
 - **Mechanism limits:** what the queue, push, job runner or API allows (pending per key, how far ahead, how often), whether the path runs with no signed-in user (RLS, migration), and that every named screen or flag exists; read the code first.
+- **Browser capabilities:** camera, notifications, clipboard, share target, install or offline: do `Permissions-Policy`, the CSP, the other security headers, the manifest and the service worker allow it? Name the test that pins the setting and what is tried on a real device; read the server's headers first.
 - **Cost and risk:** per-use cost and the cap, new dependency (`dependency-selection.md`), third party, kill criteria.
 - **Verification:** which tests, which need a real device, what the owner will try, Lighthouse impact.
 - **Docs:** which docs change (feature map, `ux/`, `data/`, ADR, changelog).
@@ -63,7 +64,7 @@ Ask only what the docs do not answer. Group by theme.
 
 - Work only from the brief; a new idea goes to the Inbox, a changed meaning of done is said out loud and edited into the brief.
 - Run the project's check once before pushing, not after each commit; cheap checks (typecheck, one test file) as you go.
-- One `/code-review` on the full diff before opening the PR, fixes in the same branch.
+- One `/code-review` on the full diff, run in a forked chat after the PR is open (`dependent-work-and-pr-review.md`), on Sonnet unless the owner names another model; fixes go in the same branch.
 - One PR, body from the project's script, with the brief linked and the Done when list reported as verified, read-only, agent-reported or not run (`evidence-labels.md`).
 - Docs and changelog updated in that PR, not in follow-ups.
 

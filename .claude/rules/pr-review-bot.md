@@ -1,5 +1,7 @@
 # Automatic PR review, model by risk (applies to every project, 2026-10-28)
 
+> **Status (2026-12-06):** the bot is manual-start only (owner decision R2, 2026-11-22) and the owner wants no Opus reviews for now (2026-11-28). The fork-chat `/code-review` on Sonnet is the review of record; this page describes the bot for the day it is switched back on.
+
 Every project that opens PRs gets an automatic Claude review when a PR is opened or marked ready, and the model is picked from what the PR changes. It arrives with the PR kit (`commit-and-push/pr-kit/install.sh`), which `guard-pr-create.sh` already requires before `gh pr create`, so a new project gets it without a separate step.
 
 ## Which model
@@ -27,7 +29,7 @@ Every project that opens PRs gets an automatic Claude review when a PR is opened
 ## Limits, stated plainly
 
 - Reviews draw from the same subscription usage limits as interactive sessions, and Opus uses them faster (expectation, not measured). Watch the first runs and adjust `deepLines`, `deepFiles` and `highRisk` if too many PRs go deep. On iron-log's last 60 merged PRs the defaults gave 24 deep, 28 standard, 8 light (`verified`, picker run over merge history).
-- The review sees the diff, `CLAUDE.md` and the repo. It does not see the project docs vault (ADRs, briefs), so a settled decision can be flagged again. A chat review with `/code-review` before opening the PR remains the first review.
+- The review sees the diff, `CLAUDE.md` and the repo. It does not see the project docs vault (ADRs, briefs), so a settled decision can be flagged again. The fork-chat `/code-review` after the PR is open remains the review of record.
 - The model IDs are in `review-model.mjs` `DEFAULTS`; update them there when a new model is released.
 
 ## Enforcers
@@ -36,4 +38,4 @@ Every project that opens PRs gets an automatic Claude review when a PR is opened
 - `ci-timeouts.mjs` covers the workflow's timeout.
 - That a project has the workflow at all follows from the PR kit (`guard-pr-create.sh`); the secret and `review` settings are advisory.
 
-Related: `ci-budget.md`, `dependency-security.md` (the action is pinned to a commit SHA), `feature-delivery.md` (one `/code-review` before the PR).
+Related: `ci-budget.md`, `dependency-security.md` (the action is pinned to a commit SHA), `feature-delivery.md` (one `/code-review` in a fork chat after the PR is open).
