@@ -118,6 +118,10 @@ t_cw_iterations() {
   printf '{"type":"assistant","message":{"usage":{"input_tokens":150000,"iterations":[]}}}\n' > "$T/tr.jsonl"
   run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0002"}' bash "$HOOKS/context-watch.sh"
   assert_contains "$OUT" "~150000/200000" "empty iterations: top-level counts"
+  # a later all-zero placeholder line does not hide the real size
+  printf '{"type":"assistant","message":{"usage":{"input_tokens":0}}}\n' >> "$T/tr.jsonl"
+  run_in '{"transcript_path":"'"$T"'/tr.jsonl","session_id":"iter0003"}' bash "$HOOKS/context-watch.sh"
+  assert_contains "$OUT" "~150000/200000" "zero-usage placeholder skipped"
 }
 case_ "context-watch: several model calls in one turn are not added together" t_cw_iterations
 
