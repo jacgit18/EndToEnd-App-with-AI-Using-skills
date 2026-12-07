@@ -53,12 +53,18 @@ sid_short="${sid:0:8}"
 # When a turn made several model calls (e.g. around an advisor call), the top-level
 # counts are their SUM, about double the real context. So when .iterations lists
 # them, take the last "message" entry; advisor entries are another model's context.
-used="$(jq -R -r 'fromjson? | select(type=="object" and .type=="assistant" and (.message.usage | type)=="object")
+# All-zero lines are placeholders, not a context size, so they are skipped.
+# A compact_boundary line prints an empty line: sizes from before it no longer apply.
+used="$(jq -R -r 'fromjson? | select(type=="object")
+        | if .type=="system" and .subtype=="compact_boundary" then ""
+          else select(.type=="assistant" and (.message.usage | type)=="object")
         | .message.usage
         | (([.iterations | arrays | .[] | objects | select(.type == "message")] | last) // .)
         | ((.input_tokens // 0)
            + (.cache_read_input_tokens // 0)
-           + (.cache_creation_input_tokens // 0))' \
+           + (.cache_creation_input_tokens // 0))
+        | select(. > 0)
+          end' \
         "$transcript" 2>/dev/null | tail -n1)"
 
 case "$used" in
