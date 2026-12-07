@@ -10,7 +10,7 @@
 //   --qa "<S-ids or n/a: why>"     fills the "QA scenarios:" line: the scenarios that cover this change (only for a project whose .github/pr-kit.json has a `qa` key)
 //   --type <bug|enhancement|documentation|dependencies|chore>   the PR's label when the guess below is wrong
 //   --apply <pr number>            after the PR exists, add its label: `node scripts/pr-body.mjs --apply 478` (creates the label if the repo lacks it)
-//   gh pr create --title "..." --body-file /tmp/body.md --label <the label printed on stderr>
+//   gh pr create --draft --title "..." --body-file /tmp/body.md --label <the label printed on stderr>
 //
 // The audience is worked out from the diff against origin/main (the reason goes to stderr), and --audience <key> overrides it:
 //   na        every changed file is a doc, test, script, tool, CI or config file: nothing a user can see
