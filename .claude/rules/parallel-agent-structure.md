@@ -19,8 +19,8 @@ Goal: a typical change touches a small, predictable set of files, and two unrela
 
 - Give each agent one feature folder (or one task) and say which shared files it may touch.
 - Two tasks that both need the same shared file run one after the other, or split that shared file first.
-- Use one branch or worktree per agent. Before starting, check open PRs and their changed files (`gh pr list`, `gh pr diff <n> --name-only`); wait for a PR to merge only if it touches a file you also need to change (see "Serial or parallel" below).
-- Small commits and PRs off `main`; no stacked PRs.
+- Use one branch or worktree per agent. Before starting, check open PRs and their changed files (`gh pr list`, `gh pr diff <n> --name-only`); when an open PR touches a file you also need to change and your work depends on its code, branch from that PR's tip and start now (`dependent-work-and-pr-review.md`); when it only shares a file and does not depend on it, branch from `main` and work in parallel (see "Serial or parallel" below).
+- Small commits and PRs off `main`; no PR opened against another PR's branch. Dependent work is built on the open PR's tip and its PR is opened against `main` after the base merges (`dependent-work-and-pr-review.md`).
 - Put the structure map (feature folder to purpose, shared file list, import rules) where agents read it first: the project's `ARCHITECTURE.md` and a line in its `CLAUDE.md`.
 
 ## Serial or parallel: decide by file overlap

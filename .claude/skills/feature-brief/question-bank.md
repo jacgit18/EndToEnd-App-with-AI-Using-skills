@@ -31,6 +31,11 @@ A question added after a miss carries an *(added date, PR: why)* note. Add one w
 - Does every screen, tab, route or flag the answers name exist as written?
 - What stops it if it loops or the user never opens the app again?
 
+## Browser capabilities (a feature that uses a device or browser API, or changes headers)
+*(added 2026-11-28, iron-log #723 then #728: the barcode scan shipped while `Permissions-Policy: camera=()` blocked its live camera view.)*
+- Camera, notifications, clipboard, share target, install or offline: do `Permissions-Policy`, the CSP, the other security headers, the manifest and the service worker allow it? Read the server's headers first.
+- Which test pins the setting, and what is tried on a real device?
+
 ## Data
 - New tables, columns or stored fields? Who owns them? Export, import and delete-my-data behavior.
 - Money, dates, units: format, rounding, time zone.
