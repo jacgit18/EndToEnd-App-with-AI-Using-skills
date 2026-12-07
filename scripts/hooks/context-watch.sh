@@ -27,7 +27,7 @@ STATE_DIR="$PROJECT_DIR/.claude/_Prompts/logs"   # already gitignored
 # Global mode (CONTEXT_WATCH_GLOBAL=1, set by the user-level hook in ~/.claude/settings.json),
 # same pattern as log-skill.sh: defer to a project that wires this hook itself, and keep the
 # once-per-session flag in CONTEXT_WATCH_STATE_DIR so no other repo gets a stray log folder.
-# Handoffs still go to <that project>/.claude/handoffs/.
+# Handoffs still go to <that project>/.claude/handoffs/, or its vault folder (see below).
 if [ "${CONTEXT_WATCH_GLOBAL:-}" = "1" ]; then
   [ -x "$PROJECT_DIR/scripts/hooks/context-watch.sh" ] && exit 0
   [ -n "${CONTEXT_WATCH_STATE_DIR:-}" ] || exit 0
@@ -89,11 +89,28 @@ else
   resume_line="tell them to start a new session and paste the handoff file's path to continue"
 fi
 
+# Where to write. A shared-folder session is refused .claude/, and a worktree's .claude/ is
+# removed with it, so name the vault folder too (scripts/session/handoff-dir.sh).
+name="handoff-<short-task-name>-${stamp}.md"
+write_lines="  - write the handoff to .claude/handoffs/${name}"
+helper="$(dirname "$(readlink -f "$0")")/../session/handoff-dir.sh"
+if [ -x "$helper" ] && vault_dir="$("$helper" "$PROJECT_DIR")"; then
+  if "$helper" --is-worktree "$PROJECT_DIR"; then
+    write_lines="  - this is a git worktree, whose .claude/ goes with it: write the handoff to ${vault_dir}/${name}"
+  else
+    write_lines="${write_lines}
+  - if that write is refused, write it to ${vault_dir}/${name} instead (do not write .claude/ another way)"
+  fi
+  write_lines="${write_lines}
+  - a note in the vault starts with the properties block copied from a sibling note"
+fi
+
 cat <<EOF
 [context-watch] Estimated context ~${used}/${limit} tokens (~${pct}%), at or past the ${ratio} handoff threshold.
 Before responding to this prompt, run the \`session-handoff\` skill:
-  - write the handoff to .claude/handoffs/handoff-<short-task-name>-${stamp}.md
-  - present it to the user
+${write_lines}
+  - check the file exists; if nothing could be saved, say so and give the note in chat
+  - present it to the user, with its full path
   - ${resume_line}
 Then address the user's prompt as normal. (This fires once per session.)
 EOF

@@ -79,7 +79,7 @@ Omit a section entirely if it has nothing real to put in it (e.g., no firm decis
 
 Use this mode only when the user asks for a plan, or the session was explicitly a planning session (Sonnet, consulting the advisor), and the plan is done; otherwise use the standard layout. Finish the plan first, then hand off and build in a fresh Sonnet session (step 3). Do not start implementing in the planning session unless step 3 allows it.
 
-Write the file to `.claude/handoffs/` using these sections instead of the standard layout. Everything must come from what was actually found, with nothing guessed; a field with nothing real says "none" or goes in Unresolved Questions.
+Save the file as under Delivery, using these sections instead of the standard layout. Everything must come from what was actually found, with nothing guessed; a field with nothing real says "none" or goes in Unresolved Questions.
 
 ```markdown
 # Session Handoff — [short task name] (plan)
@@ -116,8 +116,10 @@ Steps, in order:
 
 - Keep it tight — this is a working document, not a report. Prefer bullets and short lines over paragraphs.
 - Save it as a file (`.md`) and present it to the user rather than just printing it in chat, so it's easy to carry into the next session or hand to a fresh Claude instance.
-- Save into `.claude/handoffs/` (what `scripts/session/resume.sh` and the hook expect) with a short, descriptive filename (e.g., `handoff-auth-refactor-2026-09-02.md`), not a generic one.
-- After creating it, tell the user in one line where it is and that they can drop its contents into a new chat to resume — don't over-explain.
+- Save into the project's `.claude/handoffs/` with a short, descriptive filename (e.g., `handoff-auth-refactor-2026-09-02.md`), not a generic one.
+- Save into the vault instead, `<vault>/Projects/<project>/handoffs/` (the context-watch hook prints the exact folder; so does `scripts/session/handoff-dir.sh`), when either applies: the session runs in a git worktree (its `.claude/` is removed with it), or the write to `.claude/handoffs/` is refused (a session that only shares its folder may not write there). Do not get around a refusal with a shell command or a permission change. A vault note starts with the properties block copied from a sibling note; add no `INDEX.md` row for it (that index is for planning and coordination handoffs).
+- Check that the file exists before saying it was saved. If nothing could be saved, say so and give the whole note in chat.
+- After creating it, tell the user in one line its full path and that they can drop its contents into a new chat to resume — don't over-explain.
 
 ## Routing boundaries (full)
 
