@@ -3,12 +3,12 @@ name: Claude review
 # Reviews each pull request against the rules in CLAUDE.md and comments on it. Review only: it never pushes commits.
 # The model comes from what the PR changes (scripts/review-model.mjs, rule pr-review-bot.md): Opus for risky paths or a big diff, Sonnet otherwise.
 # Settings per project: "review" in .github/pr-kit.json. Force a tier with the label review:deep or review:standard (adding one after the PR is open re-runs the review).
-# Runs once when a PR is opened or marked ready, not on every push, to keep the API bill down (close and reopen the PR, or add the label above, to review again).
+# Manual start only (owner decision, 2026-11-22; applied here 2026-12-07): the fork-chat review is the review of record. The job below still reads pull_request context,
+# so a manual run skips until it is reworked for the day the bot comes back. To switch it on again, restore `pull_request: types: [opened, ready_for_review, labeled]`.
 # Bills the owner's Claude subscription, not API credits: needs the CLAUDE_CODE_OAUTH_TOKEN repository secret (made with `claude setup-token`; rule pr-review-bot.md). Reviews count against the plan's usage limits. Skipped for forks and bot-authored PRs (no secret there, and Dependabot PRs are routine).
 # Optional: never make it a required check. The review step carries continue-on-error, and a failed review says so loudly on the PR instead of passing silently.
 on:
-  pull_request:
-    types: [opened, ready_for_review, labeled]
+  workflow_dispatch:
 
 permissions:
   contents: read

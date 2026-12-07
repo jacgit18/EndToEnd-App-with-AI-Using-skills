@@ -45,12 +45,24 @@ jobs:
         id: graph
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if gh api "repos/$GITHUB_REPOSITORY/dependency-graph/sbom" --silent 2>/dev/null; then
+          if out="$(gh api "repos/$GITHUB_REPOSITORY/dependency-graph/compare/$BASE...$HEAD" --silent 2>&1)"; then
             echo "on=true" >> "$GITHUB_OUTPUT"
-          else
+          elif printf '%s' "$out" | grep -q 'HTTP 404'; then
             echo "on=false" >> "$GITHUB_OUTPUT"
-            echo "::warning title=Dependency review skipped::Dependency graph is off for this repository, so GitHub's dependency review cannot run. Turn it on in Settings, Code security (also Dependabot alerts and security updates)."
+            echo "::warning title=Dependency review skipped::GitHub answered 404 to the dependency diff call: the dependency graph is off for this repository, or the token cannot read it, so GitHub's dependency review cannot run. If the graph is off, turn it on in Settings, Code security (also Dependabot alerts and security updates)."
+          elif printf '%s' "$out" | grep -qi 'rate limit'; then
+            # GitHub also answers 403 to a secondary rate limit: that is not "unavailable", so fail instead of skipping.
+            echo "::error title=Dependency review check rate limited::$(printf '%s' "$out" | tr '\n' ' ')"
+            exit 1
+          elif printf '%s' "$out" | grep -q 'HTTP 403'; then
+            echo "on=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Dependency review unavailable::GitHub answered 403 to the dependency diff call: dependency review is not available to this private repository on its plan (it needs GitHub Code Security) or to this token. Skipped. Still guarded: npm audit (known high or critical advisories in the root manifest) and dep-vet (packages added by non-bot PRs). Not guarded: the review's diff-based vulnerability and license check, and packages added by Dependabot PRs beyond npm audit. Response: $(printf '%s' "$out" | tr '\n' ' ')"
+          else
+            echo "::error title=Dependency review check failed::Could not tell whether dependency review can run: $out"
+            exit 1
           fi
       - if: steps.graph.outputs.on == 'true'
         uses: actions/dependency-review-action@v5
