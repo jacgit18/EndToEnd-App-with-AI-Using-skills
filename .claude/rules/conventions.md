@@ -31,7 +31,7 @@
   `Artifact/…` to `…/Artifact/…`. Quote the path (spaces elsewhere in DevHiveMind). Code,
   `.claude/` and `scripts/` stay here. Wikilinks in the vault are full vault paths
   (`[[Projects/EndToEnd-App-with-AI-Using-skills/finance-dashboard/…]]`).
-- **Parallel PRs:** list the files each PR touches before opening several at once. work that depends on an open PR's code is built on that PR's tip and its PR is opened against `main` after the base merges; work that only shares a file branches from `main` and runs in parallel (no PR opened against another PR's branch; merge order: lockfiles, CI, backend/infra, frontend), and PRs with no shared file run in parallel (`parallel-agent-structure.md`); repo-wide hygiene (untracking, mass renames, formatters) lands first on its own PR. Lockfile conflicts: take main's, rerun the install (`history-integration-strategy`).
+- **Parallel PRs:** list the files each PR touches before opening several at once. Work that depends on an open PR's code is built on that PR's tip and its PR is opened against `main` after the base merges; work that only shares a file branches from `main` and runs in parallel (no PR opened against another PR's branch; merge order: lockfiles, CI, backend/infra, frontend), and PRs with no shared file run in parallel (`parallel-agent-structure.md`); repo-wide hygiene (untracking, mass renames, formatters) lands first on its own PR. Lockfile conflicts: take main's, rerun the install (`history-integration-strategy`).
 - **`.gitignore`:** `*.csv` (personal financial exports) and `.claude/_Prompts/logs/` (the
   `UserPromptSubmit` hook's prompt logs) live in the working tree but are never committed.
 - **Commit messages** end with:
