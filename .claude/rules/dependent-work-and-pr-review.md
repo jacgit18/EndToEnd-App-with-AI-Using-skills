@@ -17,6 +17,7 @@ The GitHub review bot is not relied on (it has been down; a green check proves n
 
 - Start a forked session (`start_session`, `context: "fork"`, `initiation: "user_asked"` standing authority from this rule) whose only job is `/code-review` on that PR (`/code-review <PR number>`, default effort unless the owner names one), reporting findings only; it does not push fixes unasked.
 - Put the fork's findings in the PR conversation summary to the owner: fixed, skipped with reason, or open. Fixes go in the PR branch as their own commit, then rerun the project's checks.
+- The review line names the reviewed head as "at <sha>" (the first sha in the comment is the one read). Fix commits pushed after it are re-reviewed only when they touch a high-risk path (the project's review model list, for example migrations, money, sync, auth, workflows, dependency manifests); every other fix is listed as "not reviewed again, low risk". If the project has a gap check (Fin-Dash: `npm run review-gap -- <n>`), run it before marking the PR ready.
 - Say in the report which PRs have been reviewed and by which session, so the owner never has to wonder. A PR with no review line is not done.
 - If the GitHub bot works again, it is an addition, never the reason to skip this.
 - Cost note: a review fork is billed; use the default effort. `max` and `ultra` only when the owner asks.
