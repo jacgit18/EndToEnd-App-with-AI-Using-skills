@@ -50,8 +50,12 @@ sid_short="${sid:0:8}"
 # Tokens live on each assistant line's .message.usage. Stream the file (no -s so a
 # long transcript isn't slurped whole), emit one running-total per assistant turn,
 # keep the last — that's the current context size.
+# When a turn made several model calls (e.g. around an advisor call), the top-level
+# counts are their SUM, about double the real context. So when .iterations lists
+# them, take the last "message" entry; advisor entries are another model's context.
 used="$(jq -R -r 'fromjson? | select(type=="object" and .type=="assistant" and (.message.usage | type)=="object")
         | .message.usage
+        | (([.iterations | arrays | .[] | objects | select(.type == "message")] | last) // .)
         | ((.input_tokens // 0)
            + (.cache_read_input_tokens // 0)
            + (.cache_creation_input_tokens // 0))' \
