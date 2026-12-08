@@ -119,6 +119,27 @@ t_commit_merge_in_progress() {
 }
 case_ "commit.sh: completes an in-progress merge; refuses while paths are unmerged" t_commit_merge_in_progress
 
+t_commit_checks_scale() {
+  mk_trailer_repo
+  printf '<<<<<<< a\nold\n>>>>>>> b\n' > committed.md; git add committed.md; git commit -qm seed
+  mkdir many; for i in $(seq 1 300); do echo "$i" > "many/f $i.txt"; done
+  mkdir "$T/shim"
+  printf '#!/bin/sh\necho x >> "%s/gitcalls"\nexec "%s" "$@"\n' "$T" "$(command -v git)" > "$T/shim/git"
+  chmod +x "$T/shim/git"
+  PATH="$T/shim:$PATH" run bash "$G/commit.sh" -m "Many" -- many
+  assert_status "$RC" 0   # markers already in HEAD, outside this commit, do not block it
+  local n; n="$(wc -l < "$T/gitcalls")"
+  [ "$n" -lt 40 ]; assert_status "$?" 0
+  head -c 1100000 /dev/zero > "big file.bin"
+  printf '<<<<<<< a\nx\n=======\ny\n>>>>>>> b\n' > "clash file.md"
+  run bash "$G/commit.sh" -m "x" -- "big file.bin" "clash file.md"
+  assert_status "$RC" 1
+  assert_contains "$OUT" "large file >1MiB staged: big file.bin (1100000 bytes)"
+  assert_contains "$OUT" "merge-conflict markers in: clash file.md"
+  assert_not_contains "$OUT" "committed.md"
+}
+case_ "commit.sh: checks use a fixed number of git calls; size and marker refusals" t_commit_checks_scale
+
 t_commit_space_unicode() {
   mk_trailer_repo; echo a > "my file.txt"; mkdir "dir with space"; echo b > "dir with space/é ü.txt"
   run bash "$G/commit.sh" -m "Spaces" -- "my file.txt" "dir with space"
