@@ -11,26 +11,9 @@
   they do not push to `main`. Merging a PR is fine from the terminal — `scripts/git/land.sh`
   does it through `gh` (branch protection and checks still apply); that is merging a PR, not
   a direct push to `main`.
-- **Docs live in DevHiveMind (from 2026-10-03; under `Projects/` from 2026-10-13).**
-  finance-dashboard's docs (ADRs, specs, backlog, paid-options, deploy, testing, audits) are in
-  `/home/jac/Videos/DevHiveMind/Projects/EndToEnd-App-with-AI-Using-skills/finance-dashboard/`
-  (the **docs root**) and `Artifact/` (talking points, write-ups) in
-  `…/Projects/EndToEnd-App-with-AI-Using-skills/Artifact/`. There is **no `docs/` subfolder** in the
-  vault, and the docs root is organised by kind (2026-10-13): `architecture/` (ADRs in
-  `architecture/decisions/`, scope, stack walkthrough), `testing/`, `specs/` (`spec.md`,
-  `phase7-spec.md`, `phase7-verification.md`, `phase8-spec.md`, `phase9-spec.md`), `ops/`
-  (`deploy.md`, `paid-options.md`), `audits/`, `ux/`, plus `backlog.md`, `ROADMAP.md`,
-  `ARCHITECTURE.md`, `DECISIONS.md`, `CHANGELOG.md`, `PriorityRead.md` at the top. So a
-  `docs/…` citation in this repo's code comments and README maps like this:
-  `docs/architecture/…` and `docs/testing/…` keep their path under `<docs root>`;
-  `docs/spec.md` and `docs/phaseN-spec.md` become `<docs root>/specs/…`; `docs/deploy.md` and
-  `docs/paid-options.md` become `<docs root>/ops/…`; `docs/backlog.md` is `<docs root>/backlog.md`.
-  The repo copies were deleted 2026-10-13; do not recreate them. Any skill that writes to
-  `docs/architecture/decisions/`, `docs/testing/` or similar and says "follow the repo's own
-  convention" means this: resolve `docs/…` for finance-dashboard as above, and
-  `Artifact/…` to `…/Artifact/…`. Quote the path (spaces elsewhere in DevHiveMind). Code,
-  `.claude/` and `scripts/` stay here. Wikilinks in the vault are full vault paths
-  (`[[Projects/EndToEnd-App-with-AI-Using-skills/finance-dashboard/…]]`).
+- **Docs live in DevHiveMind.** `Artifact/` (talking points, write-ups) is
+  `/home/jac/Videos/DevHiveMind/Projects/EndToEnd-App-with-AI-Using-skills/Artifact/`; quote the
+  path. The removed finance-dashboard app's docs are still beside it, as history only.
 - **Parallel PRs:** list the files each PR touches before opening several at once. Work that depends on an open PR's code is built on that PR's tip and its PR is opened against `main` after the base merges; work that only shares a file branches from `main` and runs in parallel (no PR opened against another PR's branch; merge order: lockfiles, CI, backend/infra, frontend), and PRs with no shared file run in parallel (`parallel-agent-structure.md`); repo-wide hygiene (untracking, mass renames, formatters) lands first on its own PR. Lockfile conflicts: take main's, rerun the install (`history-integration-strategy`).
 - **`.gitignore`:** `*.csv` (personal financial exports) and `.claude/_Prompts/logs/` (the
   `UserPromptSubmit` hook's prompt logs) live in the working tree but are never committed.
