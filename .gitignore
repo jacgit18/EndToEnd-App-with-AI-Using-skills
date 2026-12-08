@@ -11,3 +11,6 @@ __pycache__/
 
 # Leftovers of the removed app (env files, backups, builds): never commit
 finance-dashboard/
+
+# Installed packages (e.g. the PR kit tests)
+node_modules/
