@@ -8,3 +8,6 @@
 .claude/handoffs/
 
 __pycache__/
+
+# Leftovers of the removed app (env files, backups, builds): never commit
+finance-dashboard/
