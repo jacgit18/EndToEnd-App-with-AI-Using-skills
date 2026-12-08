@@ -151,10 +151,11 @@ if [ -n "$outside" ]; then
   exit 1
 fi
 
-# 2. Sanity pass over the staged set. NUL-delimited so paths with spaces,
-#    quotes or non-ASCII characters are seen exactly; checks read the staged
-#    blob (what will actually be committed), not the working-tree copy.
+# 2. Sanity pass over the staged set. Content checks read the staged blob (what
+#    will actually be committed), not the working-tree copy. Each check is one git
+#    pass over the whole set: a process per file took many minutes on a large one.
 problems=""
+# Names: NUL-delimited so spaces, quotes and non-ASCII are seen exactly.
 while IFS= read -r -d '' f; do
   case "$f" in
     .env.example|*/.env.example|.env.sample|*/.env.sample|.env.template|*/.env.template) ;;
@@ -162,22 +163,31 @@ while IFS= read -r -d '' f; do
     *id_rsa|*id_ed25519|*id_ecdsa|*id_dsa|*.pem|*.p12|*.pfx|*.p8|*.key|*credentials.json)
                                               problems="${problems}  key/cert staged: ${f}"$'\n' ;;
   esac
-  if git cat-file -e ":$f" 2>/dev/null; then   # skip staged deletions (no blob)
-    sz="$(git cat-file -s ":$f" 2>/dev/null || echo 0)"
-    if [ "${ALLOW_BIG:-0}" != "1" ] && [ "$sz" -gt 1048576 ]; then
-      problems="${problems}  large file >1MiB staged: ${f} (${sz} bytes) — set ALLOW_BIG=1 to allow"$'\n'
-    fi
-    # A conflict needs both an opening and a closing marker; a bare `=======`
-    # is ordinary markdown/rst (setext heading underline, a rule).
-    # Binary files (numstat shows '-') are skipped: no text to scan, and bash warns on NULs.
-    if git diff --cached --numstat -- "$f" | grep -q '^-'$'\t''-'$'\t'; then continue; fi
-    blob="$(git show ":$f" 2>/dev/null)"
-    if printf '%s\n' "$blob" | grep -qE '^<<<<<<<([[:space:]]|$)' \
-       && printf '%s\n' "$blob" | grep -qE '^>>>>>>>([[:space:]]|$)'; then
-      problems="${problems}  merge-conflict markers in: ${f}"$'\n'
-    fi
-  fi
 done < <(git diff --cached --name-only -z)
+
+# Sizes: every staged blob through a single cat-file (deletions have none).
+if [ "${ALLOW_BIG:-0}" != "1" ]; then
+  while read -r sz f; do
+    problems="${problems}  large file >1MiB staged: ${f} (${sz} bytes) — set ALLOW_BIG=1 to allow"$'\n'
+  done < <(
+    git diff --cached --raw -z --no-abbrev --no-renames --diff-filter=d \
+      | while IFS= read -r -d '' meta && IFS= read -r -d '' f; do
+          read -r _ _ _ oid _ <<<"$meta"
+          printf '%s %s\n' "$oid" "${f//$'\n'/?}"
+        done \
+      | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' \
+      | awk '$1 == "blob" && $2 + 0 > 1048576 { sub(/^blob /, ""); print }'
+  )
+fi
+
+# Conflict markers: a conflict needs both an opening and a closing marker; a bare
+# `=======` is ordinary markdown/rst. -I skips binary files. The grep covers the
+# whole index, so each hit is then checked for being part of this commit.
+while IFS= read -r -d '' f; do
+  git --literal-pathspecs diff --cached --quiet -- "$f" \
+    || problems="${problems}  merge-conflict markers in: ${f}"$'\n'
+done < <(git grep --cached -I -z -l --all-match -E \
+           -e '^<<<<<<<([[:space:]]|$)' -e '^>>>>>>>([[:space:]]|$)')
 
 if [ -n "$problems" ]; then
   echo "commit.sh: pre-commit checks flagged the staged set:" >&2
