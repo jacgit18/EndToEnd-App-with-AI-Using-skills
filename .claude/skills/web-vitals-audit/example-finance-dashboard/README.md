@@ -1,5 +1,7 @@
 # Worked example: the finance-dashboard accessibility audit (2026-10-03)
 
+The app these scripts ran against was removed from this repo on 2026-12-08 (pull request #293). Its code is in git history only, so read the scripts as a pattern; they will not run here as they are.
+
 The scripts that produced `.claude/records/finance-dashboard-accessibility.md`, saved so the next project does not rebuild them. **Examples, not a tool**: routes, labels, button names, fixture JSON and the API paths are this app's. Copy the folder, edit those, keep the method (`../measurement.md`, last section).
 
 Needs: Node, a Chromium (Playwright's), `npm i lighthouse @axe-core/playwright playwright-core` in a scratch folder, Docker (for the proxy step), `CHROME_PATH` set.
